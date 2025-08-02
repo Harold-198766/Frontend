@@ -5,14 +5,14 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
   const pin = document.getElementById("pinCliente").value.trim(); // Si tienes PIN
 
   // Hacemos la petición al backend
-  fetch("http://localhost:3000/api/login", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-      codigo: codigo,
-      pin: pin // Si el login requiere PIN
-    })
+ fetch("https://backend-mifi.onrender.com/api/login", {
+  method: "POST",
+  headers: {"Content-Type": "application/json"},
+  body: JSON.stringify({
+    codigo: codigo,
+    pin: pin // Si el login requiere PIN
   })
+})
   .then(response => response.json())
   .then(data => {
     if (data.success) {
