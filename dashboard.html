@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Panel del Cliente</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="dashboard">
+  <header>
+    <h1>Consultoría Legal</h1>
+    <button id="cerrarSesion">Cerrar sesión</button>
+  </header>
+
+  <main class="panel">
+    <h2>Bienvenido, Cliente #<span id="codigoCliente"></span></h2>
+
+    <section class="info-caso">
+      <h3>Resumen del caso</h3>
+      <div id="datosProceso">
+        <p><strong>Estado:</strong> <span id="estadoCliente">Cargando...</span></p>
+        <p><strong>Materia:</strong> <span id="materiaCliente">Cargando...</span></p>
+        <p><strong>Proceso:</strong> <span id="procesoCliente">Cargando...</span></p>
+        <p><strong>Audiencia:</strong> <span id="audienciaCliente">Cargando...</span></p>
+      </div>
+    </section>
+
+    <section class="documentos">
+      <h3>📄 Documentos disponibles</h3>
+      <ul id="listaDocumentos">
+        <li>Cargando documentos...</li>
+      </ul>
+    </section>
+
+    <section class="subir-doc">
+      <h3>📤 Subir documento</h3>
+      <form id="uploadForm">
+        <input type="file" id="archivo" required />
+        <button type="submit">Subir</button>
+      </form>
+      <p class="note">* Simulación: No se sube a un servidor real.</p>
+    </section>
+
+    <section class="audiencia">
+      <h3>📅 Próxima audiencia</h3>
+      <p>15 de agosto de 2025 a las 10:30 AM</p>
+    </section>
+
+    <section class="citas">
+      <h3>📆 Agendar cita</h3>
+      <a href="https://calendly.com/TU_USUARIO" target="_blank" class="boton-cita">Agendar en Calendly</a>
+    </section>
+  </main>
+
+  <script>
+    // Verificar sesión del cliente
+    const codigo = localStorage.getItem("clienteCodigo");
+    if (!codigo) {
+      // Redirigir a login si no hay sesión
+      const loginUrl = `${window.location.protocol}//${window.location.host}/login.html`;
+      window.location.href = loginUrl;
+    } else {
+      document.getElementById("codigoCliente").textContent = codigo;
+    }
+
+    // Cargar datos del cliente
+    const clienteDatos = localStorage.getItem("clienteDatos");
+    if (clienteDatos) {
+      try {
+        const datos = JSON.parse(clienteDatos);
+        document.getElementById("estadoCliente").textContent = datos.estado || "No disponible";
+        document.getElementById("materiaCliente").textContent = datos.materia || "No disponible";
+        document.getElementById("procesoCliente").textContent = datos.proceso || "No disponible";
+        document.getElementById("audienciaCliente").textContent = datos.audiencia || "No programada";
+      } catch (e) {
+        console.error("Error al cargar datos del cliente:", e);
+      }
+    }
+
+    // Mostrar documentos
+    const clienteDocumentos = localStorage.getItem("clienteDocumentos");
+    if (clienteDocumentos) {
+      try {
+        const docs = JSON.parse(clienteDocumentos);
+        const lista = document.getElementById("listaDocumentos");
+        lista.innerHTML = "";
+        
+        if (docs && docs.length > 0) {
+          docs.forEach(doc => {
+            const li = document.createElement("li");
+            const link = document.createElement("a");
+            link.href = doc.url;
+            link.textContent = doc.nombre;
+            link.target = "_blank";
+            link.download = doc.nombre;
+            li.appendChild(link);
+            lista.appendChild(li);
+          });
+        } else {
+          lista.innerHTML = "<li>No hay documentos disponibles</li>";
+        }
+      } catch (e) {
+        document.getElementById("listaDocumentos").innerHTML = "<li>Error al cargar documentos</li>";
+      }
+    }
+
+    // Botón cerrar sesión
+    document.getElementById("cerrarSesion").addEventListener("click", () => {
+      localStorage.removeItem("clienteCodigo");
+      localStorage.removeItem("clienteDatos");
+      localStorage.removeItem("clienteDocumentos");
+      
+      // Usar URL completa para evitar problemas de conectividad
+      const loginUrl = `${window.location.protocol}//${window.location.host}/login.html`;
+      window.location.href = loginUrl;
+    });
+
+    // Simular carga de archivo
+    document.getElementById("uploadForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const archivo = document.getElementById("archivo").files[0];
+      if (archivo) {
+        alert(`Archivo "${archivo.name}" simulado como subido.`);
+        document.getElementById("uploadForm").reset();
+      }
+    });
+  </script>
+</body>
+</html>

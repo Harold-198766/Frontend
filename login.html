@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Login Cliente Bufete</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="login-container">
+    <h2>Ingreso al Panel del Cliente</h2>
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="codigoCliente">Código:</label>
+        <input type="text" id="codigoCliente" required>
+      </div>
+      <div class="form-group">
+        <label for="pinCliente">PIN:</label>
+        <input type="password" id="pinCliente" required>
+      </div>
+      <button type="submit">Ingresar</button>
+    </form>
+  </div>
+
+  <script>
+    // Función para despertar el servidor si está dormido
+    async function wakeUpServer() {
+      try {
+        const response = await fetch(`${window.location.origin}/api/login`, {
+          method: 'HEAD'
+        });
+        return response.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    // Función de login con reintentos
+    async function attemptLogin(codigo, pin, retries = 3) {
+      const serverUrl = window.location.origin;
+      
+      for (let i = 0; i < retries; i++) {
+        try {
+          const response = await fetch(`${serverUrl}/api/login`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ codigo, pin })
+          });
+          
+          if (response.ok) {
+            return await response.json();
+          }
+        } catch (error) {
+          console.log(`Intento ${i + 1} fallido:`, error);
+          if (i < retries - 1) {
+            // Esperar antes del siguiente intento
+            await new Promise(resolve => setTimeout(resolve, 2000));
+          }
+        }
+      }
+      throw new Error("No se pudo conectar después de varios intentos");
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const codigo = document.getElementById("codigoCliente").value.trim();
+      const pin = document.getElementById("pinCliente").value.trim();
+      
+      // Mostrar mensaje de carga
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const originalText = submitBtn.textContent;
+      submitBtn.textContent = "Conectando...";
+      submitBtn.disabled = true;
+
+      try {
+        const data = await attemptLogin(codigo, pin);
+        
+        if (data.success) {
+          localStorage.setItem("clienteCodigo", data.cliente.codigo);
+          localStorage.setItem("clienteDatos", JSON.stringify(data.cliente));
+          localStorage.setItem("clienteDocumentos", JSON.stringify(data.documentos));
+          window.location.href = "dashboard.html";
+        } else {
+          alert("Código o PIN incorrectos.");
+        }
+      } catch (error) {
+        console.error("Error de conexión:", error);
+        alert("El servidor puede estar iniciándose. Espera 30 segundos y vuelve a intentar.");
+      } finally {
+        submitBtn.textContent = originalText;
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
